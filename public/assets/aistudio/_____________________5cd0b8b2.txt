@@ -1,0 +1,1100 @@
+     using System;
+     using System.Collections.Generic;
+     using System.Drawing;
+     using System.Globalization;
+     using System.IO;
+     using System.Linq;
+     using System.Text;
+     using System.Windows.Forms;
+     
+     namespace ArendaBusinessApp
+     {
+         public class Product
+         {
+             public int Id { get; set; }
+             public string Name { get; set; }
+             public decimal DailyPrice { get; set; }
+             public int TotalQuantity { get; set; }
+             public int AvailableQuantity { get; set; }
+         }
+     
+         public class RentalRecord
+         {
+             public int Id { get; set; }
+             public string ClientName { get; set; }
+             public string ClientPhone { get; set; }
+             public int ProductId { get; set; }
+             public string ProductName { get; set; }
+             public int Quantity { get; set; }
+             public decimal DailyPrice { get; set; }
+             public DateTime RentDate { get; set; }
+             public DateTime? ReturnDate { get; set; }
+             public int DaysUsed { get; set; }
+             public decimal TotalCost { get; set; }
+             public bool IsReturned { get; set; }
+         }
+     
+         public class CartItem
+         {
+             public int ProductId { get; set; }
+             public string ProductName { get; set; }
+             public int Quantity { get; set; }
+             public decimal DailyPrice { get; set; }
+         }
+     
+         public class DebtRecord
+         {
+             public int Id { get; set; }
+             public string DebtorName { get; set; }
+             public string Phone { get; set; }
+             public decimal Amount { get; set; }
+             public string Note { get; set; }
+             public DateTime DateAdded { get; set; }
+         }
+     
+         public class MainForm : Form
+         {
+             private List<Product> products = new List<Product>();
+             private List<RentalRecord> rentals = new List<RentalRecord>();
+             private List<CartItem> currentCart = new List<CartItem>();
+             private List<DebtRecord> debts = new List<DebtRecord>();
+     
+             private readonly string productsFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "products_db.txt");
+             private readonly string rentalsFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "rentals_db.txt");
+             private readonly string debtsFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "debts_db.txt");
+     
+             private Panel sidebarPanel;
+             private Panel contentPanel;
+             private Label headerTitle;
+     
+             private DataGridView dgvStock;
+             private TextBox txtProdName, txtProdPrice, txtProdQty;
+     
+             private TextBox txtClientName, txtClientPhone, txtRentQty, txtCustomRentPrice;
+             private ComboBox cmbSelectProduct;
+             private DateTimePicker dtpRentDate;
+             private DataGridView dgvCart;
+             private DataGridView dgvActiveRentals;
+     
+             private TextBox txtSearchPhone;
+             private DataGridView dgvClientReturn;
+             private Label lblReturnSummary;
+             private Label lblReturnGrandTotal;
+             private Button btnConfirmAllReturn;
+             private Button btnConfirmSingleReturn;
+     
+             private Label lblMonthlyIncome, lblActiveCount, lblTotalItemsCount;
+             private DataGridView dgvMonthlyReport;
+     
+             private TextBox txtDebtorName, txtDebtorPhone, txtDebtAmount, txtDebtNote, txtPayDebtAmount;
+             private DataGridView dgvDebts;
+             private Label lblTotalDebtsSummary;
+     
+             public MainForm()
+             {
+                 InitializeModernUI();
+                 LoadDatabase();
+                 ShowPage("�������");
+             }
+     
+             private string NormalizePhone(string input)
+             {
+                 if (string.IsNullOrWhiteSpace(input)) return "";
+                 return new string(input.Where(char.IsDigit).ToArray());
+             }
+     
+             private bool IsClientMatch(RentalRecord r, string rawQuery)
+             {
+                 string query = rawQuery.Trim();
+                 if (string.IsNullOrWhiteSpace(query)) return false;
+     
+                 string queryDigits = NormalizePhone(query);
+                 string clientDigits = NormalizePhone(r.ClientPhone);
+     
+                 if (!string.IsNullOrEmpty(queryDigits))
+                 {
+                     if (clientDigits.EndsWith(queryDigits) || clientDigits.Contains(queryDigits))
+                         return true;
+                 }
+     
+                 return r.ClientPhone.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        r.ClientName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+             }
+     
+             private void LoadDatabase()
+             {
+                 products.Clear();
+                 rentals.Clear();
+                 debts.Clear();
+     
+                 try
+                 {
+                     if (File.Exists(productsFile))
+                     {
+                         foreach (var line in File.ReadAllLines(productsFile, Encoding.UTF8))
+                         {
+                             if (string.IsNullOrWhiteSpace(line)) continue;
+                             var p = line.Split('|');
+                             if (p.Length >= 5)
+                             {
+                                 products.Add(new Product
+                                 {
+                                     Id = int.Parse(p[0]),
+                                     Name = p[1],
+                                     DailyPrice = decimal.Parse(p[2], CultureInfo.InvariantCulture),
+                                     TotalQuantity = int.Parse(p[3]),
+                                     AvailableQuantity = int.Parse(p[4])
+                                 });
+                             }
+                         }
+                     }
+     
+                     if (File.Exists(rentalsFile))
+                     {
+                         foreach (var line in File.ReadAllLines(rentalsFile, Encoding.UTF8))
+                         {
+                             if (string.IsNullOrWhiteSpace(line)) continue;
+                             var r = line.Split('|');
+                             if (r.Length >= 12)
+                             {
+                                 rentals.Add(new RentalRecord
+                                 {
+                                     Id = int.Parse(r[0]),
+                                     ClientName = r[1],
+                                     ClientPhone = r[2],
+                                     ProductId = int.Parse(r[3]),
+                                     ProductName = r[4],
+                                     Quantity = int.Parse(r[5]),
+                                     DailyPrice = decimal.Parse(r[6], CultureInfo.InvariantCulture),
+                                     RentDate = DateTime.ParseExact(r[7], "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                                     ReturnDate = string.IsNullOrEmpty(r[8]) ? (DateTime?)null : DateTime.ParseExact(r[8], "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                                     DaysUsed = int.Parse(r[9]),
+                                     TotalCost = decimal.Parse(r[10], CultureInfo.InvariantCulture),
+                                     IsReturned = bool.Parse(r[11])
+                                 });
+                             }
+                         }
+                     }
+     
+                     if (File.Exists(debtsFile))
+                     {
+                         foreach (var line in File.ReadAllLines(debtsFile, Encoding.UTF8))
+                         {
+                             if (string.IsNullOrWhiteSpace(line)) continue;
+                             var d = line.Split('|');
+                             if (d.Length >= 6)
+                             {
+                                 debts.Add(new DebtRecord
+                                 {
+                                     Id = int.Parse(d[0]),
+                                     DebtorName = d[1],
+                                     Phone = d[2],
+                                     Amount = decimal.Parse(d[3], CultureInfo.InvariantCulture),
+                                     Note = d[4],
+                                     DateAdded = DateTime.ParseExact(d[5], "yyyy-MM-dd", CultureInfo.InvariantCulture)
+                                 });
+                             }
+                         }
+                     }
+                 }
+                 catch (Exception ex)
+                 {
+                     MessageBox.Show("�����? ?������ ������� ����: " + ex.Message);
+                 }
+             }
+     
+             private void SaveDatabase()
+             {
+                 try
+                 {
+                     var prodLines = products.Select(p => string.Join("|",
+                         p.Id,
+                         p.Name.Replace("|", " "),
+                         p.DailyPrice.ToString(CultureInfo.InvariantCulture),
+                         p.TotalQuantity,
+                         p.AvailableQuantity));
+     
+                     File.WriteAllLines(productsFile, prodLines, Encoding.UTF8);
+     
+                     var rentLines = rentals.Select(r => string.Join("|",
+                         r.Id,
+                         r.ClientName.Replace("|", " "),
+                         r.ClientPhone.Replace("|", " "),
+                         r.ProductId,
+                         r.ProductName.Replace("|", " "),
+                         r.Quantity,
+                         r.DailyPrice.ToString(CultureInfo.InvariantCulture),
+                         r.RentDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                         r.ReturnDate.HasValue ? r.ReturnDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "",
+                         r.DaysUsed,
+                         r.TotalCost.ToString(CultureInfo.InvariantCulture),
+                         r.IsReturned));
+     
+                     File.WriteAllLines(rentalsFile, rentLines, Encoding.UTF8);
+     
+                     var debtLines = debts.Select(d => string.Join("|",
+                         d.Id,
+                         d.DebtorName.Replace("|", " "),
+                         d.Phone.Replace("|", " "),
+                         d.Amount.ToString(CultureInfo.InvariantCulture),
+                         d.Note.Replace("|", " "),
+                         d.DateAdded.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+     
+                     File.WriteAllLines(debtsFile, debtLines, Encoding.UTF8);
+                 }
+                 catch (Exception ex)
+                 {
+                     MessageBox.Show("�����? ?������ ����� ����: " + ex.Message);
+                 }
+             }
+     
+             private int GetNextProductId() => products.Count == 0 ? 1 : products.Max(p => p.Id) + 1;
+            
+             // ��� ��� ?���� ?� (���� ����� ����?) �� 2 ������ �������:
+             private int GetNextRentalId() => rentals.Count == 0 ? 1 : rentals.Max(r => r.Id) + 1;
+             private int GetNextDebtId() => debts.Count == 0 ? 1 : debts.Max(d => d.Id) + 1;
+     
+             private void InitializeModernUI()
+             {
+     
+                 this.Text = "�������� ���������� ������ (�� ����� ����?)";
+                 this.Size = new Size(1200, 750);
+                 this.StartPosition = FormStartPosition.CenterScreen;
+                 this.BackColor = Color.FromArgb(240, 244, 248);
+                 this.Font = new Font("Segoe UI", 10F, FontStyle.Regular);
+     
+                 sidebarPanel = new Panel
+                 {
+                     Dock = DockStyle.Left,
+                     Width = 265,
+                     BackColor = Color.FromArgb(28, 37, 54)
+                 };
+     
+                 Label logoLabel = new Label
+                 {
+                     Text = "ARENDA PRO",
+                     ForeColor = Color.White,
+                     Font = new Font("Segoe UI", 16F, FontStyle.Bold),
+                     Location = new Point(25, 25),
+                     AutoSize = true
+                 };
+                 sidebarPanel.Controls.Add(logoLabel);
+     
+                 AddMenuButton("6. �������� ���", "�������", 95);
+                 AddMenuButton("1 & 2. ��� �� ������ ���", "���������", 150);
+                 AddMenuButton("3. ����� ��� ������", "���������", 205);
+                 AddMenuButton("4. ?����� ��� (�������)", "���������", 260);
+                 AddMenuButton("5. ?����� ��?���", "������������", 315);
+                 AddMenuButton("7. ?������?�", "���������", 370);
+     
+                 Panel topPanel = new Panel
+                 {
+                     Dock = DockStyle.Top,
+                     Height = 65,
+                     BackColor = Color.White
+                 };
+                 headerTitle = new Label
+                 {
+                     Text = "�������� ���",
+                     Font = new Font("Segoe UI", 15F, FontStyle.Bold),
+                     ForeColor = Color.FromArgb(28, 37, 54),
+                     Location = new Point(25, 18),
+                     AutoSize = true
+                 };
+                 topPanel.Controls.Add(headerTitle);
+     
+                 contentPanel = new Panel
+                 {
+                     Dock = DockStyle.Fill,
+                     Padding = new Padding(25)
+                 };
+     
+                 this.Controls.Add(contentPanel);
+                 this.Controls.Add(topPanel);
+                 this.Controls.Add(sidebarPanel);
+             }
+     
+             private void AddMenuButton(string text, string pageTag, int topPos)
+             {
+                 Button btn = new Button
+                 {
+                     Text = "  " + text,
+                     Tag = pageTag,
+                     Top = topPos,
+                     Left = 10,
+                     Width = 245,
+                     Height = 45,
+                     FlatStyle = FlatStyle.Flat,
+                     ForeColor = Color.FromArgb(210, 220, 235),
+                     BackColor = Color.Transparent,
+                     TextAlign = ContentAlignment.MiddleLeft,
+                     Font = new Font("Segoe UI", 10.5F, FontStyle.Regular),
+                     Cursor = Cursors.Hand
+                 };
+                 btn.FlatAppearance.BorderSize = 0;
+                 btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(45, 58, 82);
+                 btn.Click += (s, e) => ShowPage(pageTag);
+                 sidebarPanel.Controls.Add(btn);
+             }
+     
+             private void ShowPage(string pageName)
+             {
+                 contentPanel.Controls.Clear();
+                 switch (pageName)
+                 {
+                     case "�������":
+                         headerTitle.Text = "6. �������� ��� (��?������ ��� �����)";
+                         BuildStockPage();
+                         break;
+                     case "���������":
+                         headerTitle.Text = "1 & 2. ���� ��� �� ����� ������� ��� �� �����";
+                         BuildAddProductPage();
+                         break;
+                     case "���������":
+                         headerTitle.Text = "3. ������������ ����� �� ������ ��� �� ����� �������?";
+                         BuildRentOutPage();
+                         break;
+                     case "���������":
+                         headerTitle.Text = "4. ?����� ��� (?����?? �� 4 ��?��� ����, ����� � ���)";
+                         BuildReturnPage();
+                         break;
+                     case "������������":
+                         headerTitle.Text = "5. ?����� ��?��� �� ����� �������";
+                         BuildMonthlyReportPage();
+                         break;
+                     case "���������":
+                         headerTitle.Text = "7. �?����� ?������?� �� ���������� ?���";
+                         BuildDebtsPage();
+                         break;
+                 }
+             }
+     
+             private void BuildStockPage()
+             {
+                 dgvStock = CreateStyledGrid();
+                 dgvStock.Dock = DockStyle.Fill;
+                 dgvStock.Columns.Add("Id", "�");
+                 dgvStock.Columns.Add("Name", "���� ���");
+                 dgvStock.Columns.Add("Price", "����� ���������� 1 �?� (���.)");
+                 dgvStock.Columns.Add("Total", "��?���� ����?");
+                 dgvStock.Columns.Add("Available", "��� ����� ?��� (�������)");
+                 dgvStock.Columns.Add("Rented", "��� ����� �����?�");
+     
+                 foreach (var p in products)
+                 {
+                     int rented = p.TotalQuantity - p.AvailableQuantity;
+                     dgvStock.Rows.Add(p.Id, p.Name, p.DailyPrice, p.TotalQuantity, p.AvailableQuantity, rented);
+                 }
+                 contentPanel.Controls.Add(dgvStock);
+             }
+     
+             private void BuildAddProductPage()
+             {
+                 Panel card = CreateCardPanel(520, 330);
+                 Label lbl1 = new Label { Text = "1. ���� ��� (�������: ������, �������):", Location = new Point(25, 25), AutoSize = true };
+                 txtProdName = new TextBox { Location = new Point(25, 50), Width = 460 };
+     
+                 Label lbl2 = new Label { Text = "����� ���������� �?��� ����� 1 �?� (�����?):", Location = new Point(25, 95), AutoSize = true };
+                 txtProdPrice = new TextBox { Location = new Point(25, 120), Width = 460 };
+     
+                 Label lbl3 = new Label { Text = "2. ��?���� ��� ����� ����� ������ (����):", Location = new Point(25, 165), AutoSize = true };
+                 txtProdQty = new TextBox { Location = new Point(25, 190), Width = 460 };
+     
+                 Button btnSave = CreatePrimaryButton("���� ������ �� �����", 25, 250, 460);
+                 btnSave.Click += (s, e) =>
+                 {
+                     if (string.IsNullOrWhiteSpace(txtProdName.Text) ||
+                         !decimal.TryParse(txtProdPrice.Text.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal price) ||
+                         !int.TryParse(txtProdQty.Text, out int qty) || qty <= 0)
+                     {
+                         MessageBox.Show("������ ?���� ������?��� ������ ��� �����!", "�����?", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                         return;
+                     }
+     
+                     var existing = products.FirstOrDefault(p => p.Name.Equals(txtProdName.Text.Trim(), StringComparison.OrdinalIgnoreCase));
+                     if (existing != null)
+                     {
+                         existing.TotalQuantity += qty;
+                         existing.AvailableQuantity += qty;
+                         existing.DailyPrice = price;
+                     }
+                     else
+                     {
+                         products.Add(new Product
+                         {
+                             Id = GetNextProductId(),
+                             Name = txtProdName.Text.Trim(),
+                             DailyPrice = price,
+                             TotalQuantity = qty,
+                             AvailableQuantity = qty
+                         });
+                     }
+     
+                     SaveDatabase();
+                     MessageBox.Show("��� ��� ���� ���� ���!", "�������?���", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                     ShowPage("�������");
+                 };
+     
+                 card.Controls.AddRange(new Control[] { lbl1, txtProdName, lbl2, txtProdPrice, lbl3, txtProdQty, btnSave });
+                 contentPanel.Controls.Add(card);
+             }
+             private void BuildRentOutPage()
+             {
+                 currentCart.Clear();
+                 Panel topCard = CreateCardPanel(860, 325);
+                 topCard.Dock = DockStyle.Top;
+     
+                 Label lblName = new Label { Text = "���� ������ �����:", Location = new Point(20, 15), AutoSize = true };
+                 txtClientName = new TextBox { Location = new Point(20, 40), Width = 260 };
+     
+                 Label lblPhone = new Label { Text = "������ ������� (�������: 92 600 8444):", Location = new Point(300, 15), AutoSize = true };
+                 txtClientPhone = new TextBox { Location = new Point(300, 40), Width = 240 };
+     
+                 Label lblDate = new Label { Text = "����� ��������:", Location = new Point(560, 15), AutoSize = true };
+                 dtpRentDate = new DateTimePicker { Location = new Point(560, 40), Width = 260, Format = DateTimePickerFormat.Short };
+     
+                 Label lblProd = new Label { Text = "�������� ���:", Location = new Point(20, 80), AutoSize = true };
+                 cmbSelectProduct = new ComboBox { Location = new Point(20, 105), Width = 310, DropDownStyle = ComboBoxStyle.DropDownList };
+     
+                 Label lblQty = new Label { Text = "���� ����:", Location = new Point(345, 80), AutoSize = true };
+                 txtRentQty = new TextBox { Location = new Point(345, 105), Width = 90, Text = "1" };
+     
+                 Label lblCustomPrice = new Label { Text = "����� 1 �?� (����� �� �����):", Location = new Point(450, 80), AutoSize = true, ForeColor = Color.FromArgb(37, 99, 235), Font = new Font("Segoe UI", 9.5F, FontStyle.Bold) };
+                 txtCustomRentPrice = new TextBox { Location = new Point(450, 105), Width = 150 };
+     
+                 cmbSelectProduct.SelectedIndexChanged += (s, e) =>
+                 {
+                     if (cmbSelectProduct.SelectedItem != null)
+                     {
+                         string selectedText = cmbSelectProduct.SelectedItem.ToString();
+                         int prodId = int.Parse(selectedText.Split('-')[0].Trim());
+                         var prod = products.FirstOrDefault(p => p.Id == prodId);
+                         if (prod != null)
+                         {
+                             txtCustomRentPrice.Text = prod.DailyPrice.ToString(CultureInfo.InvariantCulture);
+                         }
+                     }
+                 };
+     
+                 foreach (var p in products.Where(x => x.AvailableQuantity > 0))
+                 {
+                     cmbSelectProduct.Items.Add($"{p.Id} - {p.Name} (��� �����: {p.AvailableQuantity})");
+                 }
+                 if (cmbSelectProduct.Items.Count > 0) cmbSelectProduct.SelectedIndex = 0;
+     
+                 Button btnAddToCart = CreatePrimaryButton("+ �� �?���� ����� ���", 615, 102, 205);
+                 btnAddToCart.Height = 32;
+                 btnAddToCart.BackColor = Color.FromArgb(245, 158, 11);
+                 btnAddToCart.Click += BtnAddToCart_Click;
+     
+                 dgvCart = CreateStyledGrid();
+                 dgvCart.Location = new Point(20, 148);
+                 dgvCart.Size = new Size(800, 105);
+                 dgvCart.Columns.Add("ProdName", "���� �����������");
+                 dgvCart.Columns.Add("Qty", "��?���");
+                 dgvCart.Columns.Add("Price", "����� 1 �?� (����� �� �����)");
+     
+                 Button btnGive = CreatePrimaryButton("���� �� ������ ?���� �� ���?� �� �����", 20, 265, 800);
+                 btnGive.Click += BtnGiveAll_Click;
+     
+                 topCard.Controls.AddRange(new Control[] { lblName, txtClientName, lblPhone, txtClientPhone, lblDate, dtpRentDate, lblProd, cmbSelectProduct, lblQty, txtRentQty, lblCustomPrice, txtCustomRentPrice, btnAddToCart, dgvCart, btnGive });
+     
+                 dgvActiveRentals = CreateStyledGrid();
+                 dgvActiveRentals.Dock = DockStyle.Fill;
+                 dgvActiveRentals.Columns.Add("Client", "���� �����");
+                 dgvActiveRentals.Columns.Add("Phone", "�������");
+                 dgvActiveRentals.Columns.Add("Prod", "���� �������");
+                 dgvActiveRentals.Columns.Add("Qty", "��?���");
+                 dgvActiveRentals.Columns.Add("Price", "����� �?����");
+                 dgvActiveRentals.Columns.Add("Date", "����� ��������");
+                 RefreshActiveRentalsGrid();
+     
+                 Panel spacer = new Panel { Dock = DockStyle.Top, Height = 15 };
+                 contentPanel.Controls.Add(dgvActiveRentals);
+                 contentPanel.Controls.Add(spacer);
+                 contentPanel.Controls.Add(topCard);
+             }
+     
+             private void BtnAddToCart_Click(object sender, EventArgs e)
+             {
+                 if (cmbSelectProduct.SelectedItem == null) return;
+     
+                 if (!int.TryParse(txtRentQty.Text, out int qty) || qty <= 0)
+                 {
+                     MessageBox.Show("��?���� ����� ������ �������!", "���??");
+                     return;
+                 }
+     
+                 if (!decimal.TryParse(txtCustomRentPrice.Text.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal customPrice) || customPrice < 0)
+                 {
+                     MessageBox.Show("����� 1 �?��� ������ �������!", "���??");
+                     return;
+                 }
+     
+                 string selectedText = cmbSelectProduct.SelectedItem.ToString();
+                 int prodId = int.Parse(selectedText.Split('-')[0].Trim());
+                 var product = products.First(p => p.Id == prodId);
+     
+                 int alreadyInCart = currentCart.Where(c => c.ProductId == prodId).Sum(c => c.Quantity);
+                 if (qty + alreadyInCart > product.AvailableQuantity)
+                 {
+                     MessageBox.Show($"��� ����� ?����? {product.AvailableQuantity} ���� ?���!", "�������� ���");
+                     return;
+                 }
+     
+                 var existingCartItem = currentCart.FirstOrDefault(c => c.ProductId == prodId && c.DailyPrice == customPrice);
+                 if (existingCartItem != null)
+                 {
+                     existingCartItem.Quantity += qty;
+                 }
+                 else
+                 {
+                     currentCart.Add(new CartItem
+                     {
+                         ProductId = product.Id,
+                         ProductName = product.Name,
+                         Quantity = qty,
+                         DailyPrice = customPrice
+                     });
+                 }
+     
+                 dgvCart.Rows.Clear();
+                 foreach (var item in currentCart)
+                 {
+                     dgvCart.Rows.Add(item.ProductName, item.Quantity + " ����", item.DailyPrice + " ���.");
+                 }
+             }
+     
+             private void BtnGiveAll_Click(object sender, EventArgs e)
+             {
+                 if (string.IsNullOrWhiteSpace(txtClientName.Text) || string.IsNullOrWhiteSpace(txtClientPhone.Text))
+                 {
+                     MessageBox.Show("��� �� ������ �������� ������� �������!", "���??");
+                     return;
+                 }
+     
+                 if (currentCart.Count == 0)
+                 {
+                     MessageBox.Show("����� �� ������� ������ '+ �� �?���� ����� ���' �?���� �� ����� ������� �����!", "���??");
+                     return;
+                 }
+     
+                 foreach (var item in currentCart)
+                 {
+                     var product = products.First(p => p.Id == item.ProductId);
+                     product.AvailableQuantity -= item.Quantity;
+     
+                     rentals.Add(new RentalRecord
+                     {
+                         Id = GetNextRentalId(),
+                         ClientName = txtClientName.Text.Trim(),
+                         ClientPhone = txtClientPhone.Text.Trim(),
+                         ProductId = product.Id,
+                         ProductName = product.Name,
+                         Quantity = item.Quantity,
+                         DailyPrice = item.DailyPrice,
+                         RentDate = dtpRentDate.Value.Date,
+                         IsReturned = false
+                     });
+                 }
+     
+                 SaveDatabase();
+                 MessageBox.Show($"?���� {currentCart.Count} ����� ��� �� ����� ���������� ��� ���� ���� ���!", "�������?���");
+                 ShowPage("���������");
+             }
+     
+             private void RefreshActiveRentalsGrid()
+             {
+                 dgvActiveRentals.Rows.Clear();
+                 foreach (var r in rentals.Where(x => !x.IsReturned))
+                 {
+                     dgvActiveRentals.Rows.Add(r.ClientName, r.ClientPhone, r.ProductName, r.Quantity + " ����", r.DailyPrice + " ���.", r.RentDate.ToString("dd.MM.yyyy"));
+                 }
+             }
+     
+             private void BuildReturnPage()
+             {
+                 Panel searchPanel = CreateCardPanel(860, 95);
+                 searchPanel.Dock = DockStyle.Top;
+     
+                 Label lblSearch = new Label { Text = "4 ��?��� ���� (�������: 8444), ������ ����� (92 600 8444) � ���� ������� �������:", Location = new Point(20, 15), AutoSize = true };
+                 txtSearchPhone = new TextBox { Location = new Point(20, 42), Width = 320 };
+     
+                 txtSearchPhone.KeyDown += (s, e) =>
+                 {
+                     if (e.KeyCode == Keys.Enter)
+                     {
+                         e.SuppressKeyPress = true;
+                         BtnFindClient_Click(null, null);
+                     }
+                 };
+     
+                 Button btnFind = CreatePrimaryButton("?����??� ���?�� �����", 360, 40, 240);
+                 btnFind.Height = 32;
+                 btnFind.Click += BtnFindClient_Click;
+     
+                 searchPanel.Controls.AddRange(new Control[] { lblSearch, txtSearchPhone, btnFind });
+     
+                 dgvClientReturn = CreateStyledGrid();
+                 dgvClientReturn.Dock = DockStyle.Fill;
+                 dgvClientReturn.Columns.Add("Id", "ID");
+                 dgvClientReturn.Columns.Add("Client", "����� (��� �� �������)");
+                 dgvClientReturn.Columns.Add("Prod", "���� ���");
+                 dgvClientReturn.Columns.Add("Qty", "������ ���");
+                 dgvClientReturn.Columns.Add("Price", "����� 1 �?�");
+                 dgvClientReturn.Columns.Add("RentDate", "����� ������");
+                 dgvClientReturn.Columns.Add("Days", "���� �?� �������� ����");
+                 dgvClientReturn.Columns.Add("Total", "���� ��� ��� (�����?)");
+     
+                 Panel bottomSummary = CreateCardPanel(860, 150);
+                 bottomSummary.Dock = DockStyle.Bottom;
+     
+                 lblReturnSummary = new Label
+                 {
+                     Text = "����� ������ ?���� 4 ��?��� ����, ����� � ���� ������� ?����?? �����...",
+                    
+     Font = new Font("Segoe UI", 10.5F, FontStyle.Regular),
+                     ForeColor = Color.FromArgb(71, 85, 105),
+                     Location = new Point(20, 12),
+                     AutoSize = true
+                 };
+                 lblReturnGrandTotal = new Label
+                 {
+                     Text = "",
+                     Font = new Font("Segoe UI", 14F, FontStyle.Bold),
+                     ForeColor = Color.FromArgb(220, 38, 38),
+                     Location = new Point(20, 42),
+                     AutoSize = true
+                 };
+                 btnConfirmAllReturn = CreatePrimaryButton("?����� ?���� ���?� �� ��������� ����", 20, 90, 380);
+                 btnConfirmAllReturn.BackColor = Color.FromArgb(16, 185, 129);
+                 btnConfirmAllReturn.Visible = false;
+                 btnConfirmAllReturn.Click += BtnConfirmAllReturn_Click;
+                 btnConfirmSingleReturn = CreatePrimaryButton("?����� ���?� ���� �����������", 420, 90, 340);
+                 btnConfirmSingleReturn.BackColor = Color.FromArgb(59, 130, 246);
+                 btnConfirmSingleReturn.Visible = false;
+                 btnConfirmSingleReturn.Click += BtnConfirmSingleReturn_Click;
+                 bottomSummary.Controls.AddRange(new Control[] { lblReturnSummary, lblReturnGrandTotal, btnConfirmAllReturn, btnConfirmSingleReturn });
+                 Panel sp1 = new Panel { Dock = DockStyle.Top, Height = 15 };
+                 Panel sp2 = new Panel { Dock = DockStyle.Bottom, Height = 15 };
+                 contentPanel.Controls.Add(dgvClientReturn);
+                 contentPanel.Controls.Add(sp1);
+                 contentPanel.Controls.Add(searchPanel);
+                 contentPanel.Controls.Add(sp2);
+                 contentPanel.Controls.Add(bottomSummary);
+             }
+             private void BtnFindClient_Click(object sender, EventArgs e)
+             {
+                 string query = txtSearchPhone.Text.Trim();
+                 dgvClientReturn.Rows.Clear();
+     
+                 if (string.IsNullOrWhiteSpace(query))
+                 {
+                     MessageBox.Show("������ 4 ��?��� ����, ������ ������� � ���� ������� �������!", "���??");
+                     return;
+                 }
+     
+                 var clientRentals = rentals.Where(r => !r.IsReturned && IsClientMatch(r, query)).ToList();
+     
+                 if (clientRentals.Count == 0)
+                 {
+                     lblReturnSummary.Text = "�� �� ��?�� � ��� ���� ���� �?���������� ��� �����.";
+                     lblReturnGrandTotal.Text = "";
+                     btnConfirmAllReturn.Visible = false;
+                     btnConfirmSingleReturn.Visible = false;
+                     return;
+                 }
+     
+                 int totalItems = 0;
+                 decimal grandTotal = 0;
+                 List<string> breakdownList = new List<string>();
+     
+                 foreach (var r in clientRentals)
+                 {
+                     int days = (DateTime.Now.Date - r.RentDate.Date).Days;
+                     if (days <= 0) days = 1;
+     
+                     decimal cost = days * r.DailyPrice * r.Quantity;
+                     r.DaysUsed = days;
+                     r.TotalCost = cost;
+     
+                     totalItems += r.Quantity;
+                     grandTotal += cost;
+                     breakdownList.Add($"{r.ProductName}: {cost}�");
+     
+                     dgvClientReturn.Rows.Add(
+                         r.Id,
+                         $"{r.ClientName} ({r.ClientPhone})",
+                         r.ProductName,
+                         r.Quantity + " ����",
+                         r.DailyPrice + " ���.",
+                         r.RentDate.ToString("dd.MM.yyyy"),
+                         days + " �?�",
+                         cost + " ���."
+                     );
+                 }
+     
+                 string clientHeader = $"{clientRentals[0].ClientName} ({clientRentals[0].ClientPhone})";
+                 lblReturnSummary.Text = $"�����: {clientHeader}  |  ��������: {string.Join(" + ", breakdownList)} ({totalItems} ����)";
+                 lblReturnGrandTotal.Text = $"���� (����� ���� ������� �����): {grandTotal} �����?";
+                 btnConfirmAllReturn.Visible = true;
+                 btnConfirmSingleReturn.Visible = true;
+             }
+     
+             private void BtnConfirmAllReturn_Click(object sender, EventArgs e)
+             {
+                 string query = txtSearchPhone.Text.Trim();
+                 var clientRentals = rentals.Where(r => !r.IsReturned && IsClientMatch(r, query)).ToList();
+     
+                 if (clientRentals.Count == 0) return;
+     
+                 decimal grandTotal = 0;
+                 StringBuilder receipt = new StringBuilder();
+                 receipt.AppendLine($"�����: {clientRentals[0].ClientName} ({clientRentals[0].ClientPhone})");
+                 receipt.AppendLine("-----------------------------------");
+     
+                 foreach (var r in clientRentals)
+                 {
+                     int days = (DateTime.Now.Date - r.RentDate.Date).Days;
+                     if (days <= 0) days = 1;
+                     decimal cost = days * r.DailyPrice * r.Quantity;
+     
+                     r.DaysUsed = days;
+                     r.TotalCost = cost;
+                     r.IsReturned = true;
+                     r.ReturnDate = DateTime.Now;
+                     grandTotal += cost;
+     
+                     receipt.AppendLine($"� {r.ProductName} ({r.Quantity} ���� ? {days} �?�) = {cost} �����?");
+     
+                     var prod = products.FirstOrDefault(p => p.Id == r.ProductId);
+                     if (prod != null)
+                     {
+                         prod.AvailableQuantity += r.Quantity;
+                     }
+                 }
+     
+                 receipt.AppendLine("-----------------------------------");
+                 receipt.AppendLine($"���� (?���� �������): {grandTotal} �����?");
+     
+                 SaveDatabase();
+                 MessageBox.Show(receipt.ToString(), "?����� ����� �� ����", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                 ShowPage("���������");
+             }
+     
+             private void BtnConfirmSingleReturn_Click(object sender, EventArgs e)
+             {
+                 if (dgvClientReturn.SelectedRows.Count == 0)
+                 {
+                     MessageBox.Show("�� ?����� ������, �� ����� �����, ������� �����!", "���??");
+                     return;
+                 }
+     
+                 int rentalId = Convert.ToInt32(dgvClientReturn.SelectedRows[0].Cells["Id"].Value);
+                 var rental = rentals.FirstOrDefault(r => r.Id == rentalId);
+                 if (rental != null)
+                 {
+                     rental.IsReturned = true;
+                     rental.ReturnDate = DateTime.Now;
+                     var prod = products.FirstOrDefault(p => p.Id == rental.ProductId);
+                     if (prod != null)
+                     {
+                         prod.AvailableQuantity += rental.Quantity;
+                     }
+                     SaveDatabase();
+                     MessageBox.Show($"���� '{rental.ProductName}' ?���� ��� ({rental.TotalCost} �����?)!", "?���� ���");
+                     BtnFindClient_Click(null, null);
+                 }
+             }
+     
+             private void BuildMonthlyReportPage()
+             {
+                 var currentMonthRentals = rentals.Where(r => r.IsReturned &&
+                     r.ReturnDate.HasValue &&
+                     r.ReturnDate.Value.Month == DateTime.Now.Month &&
+                     r.ReturnDate.Value.Year == DateTime.Now.Year).ToList();
+     
+                 decimal monthlyTotal = currentMonthRentals.Sum(r => r.TotalCost);
+                 int activeRentalsCount = rentals.Count(r => !r.IsReturned);
+                 int totalStockAvailable = products.Sum(p => p.AvailableQuantity);
+     
+                 Panel statsPanel = new Panel { Dock = DockStyle.Top, Height = 120 };
+                 lblMonthlyIncome = CreateStatCard($"�������� �� ��? ({DateTime.Now:MMMM}):\n{monthlyTotal} �����?", Color.FromArgb(16, 185, 129), 0);
+                 lblActiveCount = CreateStatCard($"�?���?�� �����:\n{activeRentalsCount} ����", Color.FromArgb(59, 130, 246), 270);
+                 lblTotalItemsCount = CreateStatCard($"�������� ����? ��� �����:\n{totalStockAvailable} ����", Color.FromArgb(245, 158, 11), 540);
+                 statsPanel.Controls.AddRange(new Control[] { lblMonthlyIncome, lblActiveCount, lblTotalItemsCount });
+     
+                 dgvMonthlyReport = CreateStyledGrid();
+                 dgvMonthlyReport.Dock = DockStyle.Fill;
+                 dgvMonthlyReport.Columns.Add("Client", "�����");
+                 dgvMonthlyReport.Columns.Add("Phone", "�������");
+                 dgvMonthlyReport.Columns.Add("Prod", "���");
+                 dgvMonthlyReport.Columns.Add("Qty", "��?���");
+                 dgvMonthlyReport.Columns.Add("Days", "�?�?�");
+                 dgvMonthlyReport.Columns.Add("ReturnDate", "����� ���������");
+                 dgvMonthlyReport.Columns.Add("Money", "�����?� �����������");
+     
+                 foreach (var r in currentMonthRentals)
+                 {
+                     dgvMonthlyReport.Rows.Add(r.ClientName, r.ClientPhone, r.ProductName, r.Quantity, r.DaysUsed, r.ReturnDate?.ToString("dd.MM.yyyy"), r.TotalCost + " ���.");
+                 }
+     
+                 Panel spacer = new Panel { Dock = DockStyle.Top, Height = 20 };
+                 contentPanel.Controls.Add(dgvMonthlyReport);
+                 contentPanel.Controls.Add(spacer);
+                 contentPanel.Controls.Add(statsPanel);
+             }
+     
+             private void BuildDebtsPage()
+             {
+                 Panel topCard = CreateCardPanel(860, 175);
+                 topCard.Dock = DockStyle.Top;
+     
+                 Label lblName = new Label { Text = "���� ?������ (�������: �������� � ���� 4484):", Location = new Point(20, 15), AutoSize = true };
+                 txtDebtorName = new TextBox { Location = new Point(20, 40), Width = 310 };
+     
+                 Label lblPhone = new Label { Text = "������ ������� (�����?):", Location = new Point(350, 15), AutoSize = true };
+                 txtDebtorPhone = new TextBox { Location = new Point(350, 40), Width = 220 };
+     
+                 Label lblAmount = new Label { Text = "�����?� ?��� (�����?):", Location = new Point(590, 15), AutoSize = true };
+                 txtDebtAmount = new TextBox { Location = new Point(590, 40), Width = 230 };
+     
+                 Label lblNote = new Label { Text = "���? / ������ ?��� (�������: ����� ������ 100� ����):", Location = new Point(20, 80), AutoSize = true };
+                 txtDebtNote = new TextBox { Location = new Point(20, 105), Width = 550 };
+     
+                 Button btnAddDebt = CreatePrimaryButton("+ ����� ������� ?���", 590, 102, 230);
+                 btnAddDebt.Height = 34;
+                 btnAddDebt.BackColor = Color.FromArgb(220, 38, 38);
+                 btnAddDebt.Click += BtnAddDebt_Click;
+     
+                 topCard.Controls.AddRange(new Control[] { lblName, txtDebtorName, lblPhone, txtDebtorPhone, lblAmount, txtDebtAmount, lblNote, txtDebtNote, btnAddDebt });
+     
+                 dgvDebts = CreateStyledGrid();
+                 dgvDebts.Dock = DockStyle.Fill;
+                 dgvDebts.Columns.Add("Id", "ID");
+                 dgvDebts.Columns.Add("Name", "���� ?������");
+                 dgvDebts.Columns.Add("Phone", "�������");
+                 dgvDebts.Columns.Add("Amount", "�����?� ?��� (�����?)");
+                 dgvDebts.Columns.Add("Note", "���?");
+                 dgvDebts.Columns.Add("Date", "����� ����");
+     
+                 Panel bottomPanel = CreateCardPanel(860, 110);
+                 bottomPanel.Dock = DockStyle.Bottom;
+     
+                 lblTotalDebtsSummary = new Label
+                 {
+                     Text = "?���� ������ ?���?�: 0 �����?",
+                     Font = new Font("Segoe UI", 12.5F, FontStyle.Bold),
+                     ForeColor = Color.FromArgb(220, 38, 38),
+                     Location = new Point(20, 15),
+                     AutoSize = true
+                 };
+     
+                 Label lblPay = new Label { Text = "�����?� �������:", Location = new Point(20, 62), AutoSize = true };
+                 txtPayDebtAmount = new TextBox { Location = new Point(155, 59), Width = 140 };
+     
+                 Button btnPartialPay = CreatePrimaryButton("��� ������� ?���", 310, 56, 200);
+                 btnPartialPay.Height = 34;
+                 btnPartialPay.BackColor = Color.FromArgb(59, 130, 246);
+                 btnPartialPay.Click += BtnPartialPayDebt_Click;
+                 Button btnFullPay = CreatePrimaryButton("?��� ����� ���� ��� (���� ������)", 530, 56, 290);
+                 btnFullPay.Height = 34;
+                 btnFullPay.BackColor = Color.FromArgb(16, 185, 129);
+                 btnFullPay.Click += BtnFullPayDebt_Click;
+     
+                 bottomPanel.Controls.AddRange(new Control[] { lblTotalDebtsSummary, lblPay, txtPayDebtAmount, btnPartialPay, btnFullPay });
+     
+                 Panel sp1 = new Panel { Dock = DockStyle.Top, Height = 15 };
+                 Panel sp2 = new Panel { Dock = DockStyle.Bottom, Height = 15 };
+     
+                 contentPanel.Controls.Add(dgvDebts);
+                 contentPanel.Controls.Add(sp1);
+                 contentPanel.Controls.Add(topCard);
+                 contentPanel.Controls.Add(sp2);
+                 contentPanel.Controls.Add(bottomPanel);
+     
+                 RefreshDebtsGrid();
+             }
+     
+             private void BtnAddDebt_Click(object sender, EventArgs e)
+             {
+                 if (string.IsNullOrWhiteSpace(txtDebtorName.Text) ||
+                     !decimal.TryParse(txtDebtAmount.Text.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal amount) ||
+                     amount <= 0)
+                 {
+                     MessageBox.Show("���� ?������ �� �����?� �������� ����� �����!", "�����?", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                     return;
+                 }
+     
+                 string name = txtDebtorName.Text.Trim();
+                 string phone = string.IsNullOrWhiteSpace(txtDebtorPhone.Text) ? "-" : txtDebtorPhone.Text.Trim();
+                 string note = string.IsNullOrWhiteSpace(txtDebtNote.Text) ? "-" : txtDebtNote.Text.Trim();
+     
+                 var existing = debts.FirstOrDefault(d => d.DebtorName.Equals(name, StringComparison.OrdinalIgnoreCase) && d.Phone == phone);
+                 if (existing != null)
+                 {
+                     existing.Amount += amount;
+                     if (note != "-") existing.Note = existing.Note == "-" ? note : existing.Note + "; " + note;
+                     existing.DateAdded = DateTime.Now.Date;
+                 }
+                 else
+                 {
+                     debts.Add(new DebtRecord
+     
+                     {
+                         Id = GetNextDebtId(),
+                         DebtorName = name,
+                         Phone = phone,
+                         Amount = amount,
+                         Note = note,
+                         DateAdded = DateTime.Now.Date
+                     });
+                 }
+     
+                 SaveDatabase();
+                 txtDebtorName.Clear();
+                 txtDebtorPhone.Clear();
+                 txtDebtAmount.Clear();
+                 txtDebtNote.Clear();
+                 RefreshDebtsGrid();
+                 MessageBox.Show("?������ ��� �?���� ���� ���!", "���� ���");
+             }
+     
+             private void BtnPartialPayDebt_Click(object sender, EventArgs e)
+             {
+                 if (dgvDebts.SelectedRows.Count == 0)
+                 {
+                     MessageBox.Show("�� ?����� ?��������� ������� �����!", "���??");
+                     return;
+                 }
+     
+                 if (!decimal.TryParse(txtPayDebtAmount.Text.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal payAmount) || payAmount <= 0)
+                 {
+                     MessageBox.Show("�����?� ��������� ������ �������!", "���??");
+                     return;
+                 }
+     
+                 int debtId = Convert.ToInt32(dgvDebts.SelectedRows[0].Cells["Id"].Value);
+                 var debt = debts.FirstOrDefault(d => d.Id == debtId);
+                 if (debt != null)
+                 {
+                     if (payAmount >= debt.Amount)
+                     {
+                         debts.Remove(debt);
+                         MessageBox.Show($"?���� {debt.DebtorName} ����� �?���� ���!", "�������?���");
+                     }
+                     else
+                     {
+                         debt.Amount -= payAmount;
+                         MessageBox.Show($"{payAmount} �����? ��� ����� ���. ?���� ��?������: {debt.Amount} �����?.", "������� ���� ���");
+                     }
+     
+                     SaveDatabase();
+                     txtPayDebtAmount.Clear();
+                     RefreshDebtsGrid();
+                 }
+             }
+     
+             private void BtnFullPayDebt_Click(object sender, EventArgs e)
+             {
+                 if (dgvDebts.SelectedRows.Count == 0)
+                 {
+                     MessageBox.Show("�� ?����� ?��������� ������� �����!", "���??");
+                     return;
+                 }
+     
+                 int debtId = Convert.ToInt32(dgvDebts.SelectedRows[0].Cells["Id"].Value);
+                 var debt = debts.FirstOrDefault(d => d.Id == debtId);
+                 if (debt != null)
+                 {
+                     debts.Remove(debt);
+                     SaveDatabase();
+                     RefreshDebtsGrid();
+                     MessageBox.Show($"?���� '{debt.DebtorName}' ({debt.Amount} �����?) ����� ������� ��� �� �� �?���� ��������� ���!", "?��� �?���� ���");
+                 }
+             }
+     
+             private void RefreshDebtsGrid()
+             {
+                 dgvDebts.Rows.Clear();
+                 foreach (var d in debts)
+                 {
+                     dgvDebts.Rows.Add(d.Id, d.DebtorName, d.Phone, d.Amount + " ���.", d.Note, d.DateAdded.ToString("dd.MM.yyyy"));
+                 }
+                 decimal totalDebt = debts.Sum(d => d.Amount);
+                 lblTotalDebtsSummary.Text = $"?���� ������ ?���?�: {totalDebt} �����? ({debts.Count} �����)";
+             }
+     
+             private Panel CreateCardPanel(int width, int height)
+             {
+                 return new Panel
+                 {
+                     Size = new Size(width, height),
+                     BackColor = Color.White,
+                     Padding = new Padding(15)
+                 };
+             }
+     
+             private Button CreatePrimaryButton(string text, int x, int y, int width)
+             {
+                 Button btn = new Button
+                 {
+                     Text = text,
+                     Location = new Point(x, y),
+                     Size = new Size(width, 40),
+                     BackColor = Color.FromArgb(37, 99, 235),
+                     ForeColor = Color.White,
+                     FlatStyle = FlatStyle.Flat,
+                     Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                     Cursor = Cursors.Hand
+                 };
+                 btn.FlatAppearance.BorderSize = 0;
+                 return btn;
+             }
+     
+             private Label CreateStatCard(string text, Color bgColor, int leftPos)
+             {
+                 return new Label
+                 {
+                     Text = text,
+                     BackColor = bgColor,
+                     ForeColor = Color.White,
+                     Font = new Font("Segoe UI", 12F, FontStyle.Bold),
+                     TextAlign = ContentAlignment.MiddleCenter,
+                     Size = new Size(250, 100),
+                     Location = new Point(leftPos, 5)
+                 };
+             }
+     
+             private DataGridView CreateStyledGrid()
+             {
+                 DataGridView dgv = new DataGridView
+                 {
+                     BackgroundColor = Color.White,
+                     BorderStyle = BorderStyle.None,
+                     AllowUserToAddRows = false,
+                     ReadOnly = true,
+                     AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                     RowHeadersVisible = false,
+                     SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                     EnableHeadersVisualStyles = false,
+                     RowTemplate = { Height = 35 }
+                 };
+                 dgv.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(28, 37, 54);
+                 dgv.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+                 dgv.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+                 dgv.ColumnHeadersHeight = 40;
+                 dgv.DefaultCellStyle.SelectionBackColor = Color.FromArgb(219, 234, 254);
+                 dgv.DefaultCellStyle.SelectionForeColor = Color.Black;
+                 return dgv;
+             }
+     
+             [STAThread]
+             static void Main()
+             {
+                 Application.EnableVisualStyles();
+                 Application.SetCompatibleTextRenderingDefault(false);
+                 Application.Run(new MainForm());
+             }
+         }
+     }

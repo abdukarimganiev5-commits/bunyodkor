@@ -1,0 +1,166 @@
+<resources>
+    <string name="app_name">Бунёдкор</string>
+
+    <!-- Navigation Tabs -->
+    <string name="nav_stock">Анбор</string>
+    <string name="nav_rent_out">Додан</string>
+    <string name="nav_return">Қабул</string>
+    <string name="nav_report">Ҳисоб</string>
+    <string name="nav_debts">Қарзҳо</string>
+
+    <!-- Headers -->
+    <string name="header_stock">Астаткаи бор</string>
+    <string name="header_stock_sub">Боқимонда дар анбор</string>
+    <string name="header_rent_out">Додани бор</string>
+    <string name="header_rent_out_sub">Бақайдгирии клент бо нархи инфиродӣ</string>
+    <string name="header_return">Қабули бор</string>
+    <string name="header_return_sub">Ҷустуҷӯ бо 4 рақами охир, номер ё ном</string>
+    <string name="header_report">Ҳисоби моҳона</string>
+    <string name="header_report_sub">Омори даромад ва иҷораҳо</string>
+    <string name="header_debts">Қарздорҳо</string>
+    <string name="header_debts_sub">Рӯйхат ва идоракунии қарзҳо</string>
+
+    <!-- Common -->
+    <string name="currency_short">сом.</string>
+    <string name="currency_full">сомонӣ</string>
+    <string name="unit_pcs">дона</string>
+    <string name="unit_days">рӯз</string>
+    <string name="unit_people">нафар</string>
+    <string name="unit_records">сабт</string>
+    <string name="action_save">Сабт кардан</string>
+    <string name="action_cancel">Бекор</string>
+    <string name="action_close">Пӯшидан</string>
+    <string name="action_delete">Нест кардан</string>
+    <string name="action_edit">Таҳрир</string>
+    <string name="action_confirm">Тасдиқ</string>
+    <string name="action_share">Фиристодан</string>
+    <string name="action_clear">Тоза кардан</string>
+    <string name="cd_clear_search">Тоза кардани ҷустуҷӯ</string>
+    <string name="cd_prev_month">Моҳи гузашта</string>
+    <string name="cd_next_month">Моҳи оянда</string>
+    <string name="cd_increase">Зиёд кардан</string>
+    <string name="cd_decrease">Кам кардан</string>
+    <string name="cd_remove_item">Аз рӯйхат гирифтан</string>
+    <string name="cd_app_logo">Нишони Бунёдкор</string>
+
+    <!-- Welcome Activity (XML) -->
+    <string name="welcome_title">Хуш омадед ба Бунёдкор!</string>
+    <string name="welcome_subtitle">Системаи идоракунии иҷора: анбор, додани бор, қабул, ҳисоби моҳона ва қарздорҳо.</string>
+    <string name="welcome_btn_greet">Салом! (%1$d)</string>
+    <string name="welcome_btn_open">Оғоз кардан</string>
+    <string name="welcome_status_initial">Барои санҷиши тугма ё кушодани барнома пахш кунед.</string>
+    <string name="welcome_status_clicked">Тугма %1$d маротиба пахш шуд! Ҳама чиз барои кор омода аст.</string>
+    <string name="welcome_toast_clicked">Хуш омадед ба барномаи Бунёдкор!</string>
+
+    <!-- In-app Tajik / Russian Keyboard -->
+    <string name="kb_lang_tj">ТҶ</string>
+    <string name="kb_lang_ru">РУ</string>
+    <string name="kb_space">Фосила</string>
+    <string name="kb_done">Тайёр</string>
+    <string name="kb_sheet_title_tj">Клавиатураи тоҷикӣ (ТҶ)</string>
+    <string name="kb_sheet_title_ru">Клавиатураи русӣ (РУ)</string>
+    <string name="kb_system_settings">Илова ба клавиатураи телефон</string>
+    <string name="kb_cd_shift">Ҳарфи калон</string>
+    <string name="kb_cd_backspace">Нест кардан</string>
+    <string name="kb_cd_open">Кушодани клавиатураи тоҷикӣ/русӣ</string>
+    <string name="kb_cd_system">Танзимоти забони клавиатура</string>
+
+    <!-- Stock Page -->
+    <string name="stock_add_btn">Иловаи бор</string>
+    <string name="stock_search_hint">Ҷустуҷӯи бор...</string>
+    <string name="stock_kpi_available">Дар анбор</string>
+    <string name="stock_kpi_rented">Дар клентҳо</string>
+    <string name="stock_kpi_types">Намудҳо</string>
+    <string name="stock_available_label">Дар анбор:</string>
+    <string name="stock_rented_label">Дар дасти клентҳо:</string>
+    <string name="stock_total_label">Умумӣ:</string>
+    <string name="stock_price_per_day">%1$s сом./рӯз</string>
+    <string name="stock_empty_title">Анбор ҳоло холӣ аст</string>
+    <string name="stock_empty_desc">Тугмаи «Иловаи бор»-ро пахш карда, молҳои иҷораро сабт кунед (масалан: Апалка, Мишалка).</string>
+    <string name="stock_restock_btn">+ Илова</string>
+    <string name="stock_edit_sheet_title">Таҳрири бор</string>
+    <string name="stock_add_sheet_title">Иловаи бор ба анбор</string>
+    <string name="stock_field_name">Номи бор (масалан: Апалка, Мишалка)</string>
+    <string name="stock_field_price">Нархи стандартии 1 рӯз (сомонӣ)</string>
+    <string name="stock_field_qty">Миқдор барои илова (дона)</string>
+    <string name="stock_field_add_qty">Миқдори иловагӣ (дона)</string>
+    <string name="stock_save_to_warehouse">Сабт кардан ба анбор</string>
+    <string name="stock_delete_confirm_title">Нест кардани бор?</string>
+    <string name="stock_delete_confirm_msg">Бор «%1$s» аз анбор нест карда шавад?</string>
+    <string name="stock_cannot_delete_rented">Ин бор ҳоло дар дасти клентҳо аст (%1$d дона).</string>
+    <string name="stock_saved_msg">Бор дар база сабт шуд!</string>
+    <string name="stock_updated_msg">Маълумоти бор нав шуд!</string>
+    <string name="stock_deleted_msg">Бор аз анбор нест шуд.</string>
+    <string name="stock_err_fields">Лутфан ҳамаи майдонҳоро дуруст пур кунед!</string>
+    <string name="stock_existing_hint">Агар чунин бор аллакай бошад, миқдораш зиёд карда мешавад.</string>
+
+    <!-- Rent Out Page -->
+    <string name="rent_client_section">Маълумоти клент</string>
+    <string name="rent_field_client_name">Ному насаби клент</string>
+    <string name="rent_field_client_phone">Номери телефон (масалан: 92 600 8444)</string>
+    <string name="rent_field_date">Санаи гирифтан</string>
+    <string name="rent_pick_product_section">Интихоби бор</string>
+    <string name="rent_field_product">Борро интихоб кунед</string>
+    <string name="rent_field_qty">Миқдор</string>
+    <string name="rent_field_custom_price">Нархи 1 рӯз (сом.)</string>
+    <string name="rent_add_to_cart">+ Ба рӯйхат илова кун</string>
+    <string name="rent_cart_title">Рӯйхати интихобшуда (%1$d)</string>
+    <string name="rent_submit_all">Сабт ва додани ҳамаи борҳо</string>
+    <string name="rent_active_title">Иҷораҳои фаъол (%1$d)</string>
+    <string name="rent_no_stock">Дар анбор бори холӣ нест. Аввал ба анбор бор илова кунед.</string>
+    <string name="rent_active_empty">Ҳоло иҷораи фаъол нест</string>
+    <string name="rent_err_qty">Миқдори борро дуруст нависед!</string>
+    <string name="rent_err_price">Нархи 1 рӯзро дуруст нависед!</string>
+    <string name="rent_err_insufficient">Дар анбор ҳамагӣ %1$d дона ҳаст!</string>
+    <string name="rent_err_client">Ном ва номери телефони клентро нависед!</string>
+    <string name="rent_err_cart_empty">Аввал ақаллан як борро ба рӯйхат илова кунед!</string>
+    <string name="rent_success">Ҳамаи %1$d намуд бор дар база сабт шуд!</string>
+
+    <!-- Return Page -->
+    <string name="return_search_hint">4 рақами охир, номер ё ном...</string>
+    <string name="return_search_label">Масалан: 8444 ё 92 600 8444 ё Али</string>
+    <string name="return_quick_clients">Клентҳои фаъол</string>
+    <string name="return_empty_prompt">Барои дидани ҳисоб 4 рақами охир, номер ё номи клентро ҷустуҷӯ кунед</string>
+    <string name="return_not_found">Бо ин рақам ё ном ягон бори иҷорагирифта ёфт нашуд.</string>
+    <string name="return_total_label">ИТОГ (бояд пардохт шавад):</string>
+    <string name="return_all_btn">Қабули ҲАМАИ борҳо</string>
+    <string name="return_single_btn">Қабул</string>
+    <string name="return_single_success">Бори «%1$s» қабул шуд (%2$s сомонӣ)!</string>
+    <string name="return_receipt_title">Қабули пурра ва Итог</string>
+    <string name="return_no_active_title">Бори супориданӣ нест</string>
+    <string name="return_no_active_desc">Вақте ки клентҳо бор мегиранд, онҳо дар ҳамин ҷо барои қабул намоиш дода мешаванд.</string>
+
+    <!-- Monthly Report Page -->
+    <string name="report_income_label">Даромади моҳ</string>
+    <string name="report_active_label">Иҷораҳои фаъол</string>
+    <string name="report_stock_label">Астатка дар анбор</string>
+    <string name="report_returns_count">Супорида шуд: %1$d</string>
+    <string name="report_debts_glance">Қарзҳои ҷорӣ: %1$s сом.</string>
+    <string name="report_history_title">Рӯйхати қабулшудаҳо (%1$d)</string>
+    <string name="report_empty_title">Дар ин моҳ пардохт нест</string>
+    <string name="report_empty_desc">Пас аз қабули борҳои иҷора, ҳисоби даромад ба таври худкор дар ҳамин ҷо мебарояд.</string>
+
+    <!-- Debts Page -->
+    <string name="debts_total_title">ҶАМЪИ УМУМИИ ҚАРЗҲО</string>
+    <string name="debts_add_btn">Иловаи қарз</string>
+    <string name="debts_sheet_title">Илова кардани қарз</string>
+    <string name="debts_field_name">Номи қарздор (масалан: Суробако ё Амак 4484)</string>
+    <string name="debts_field_phone">Номери телефон (ихтиёрӣ)</string>
+    <string name="debts_field_amount">Маблағи қарз (сомонӣ)</string>
+    <string name="debts_field_note">Эзоҳ / Сабаби қарз (ихтиёрӣ)</string>
+    <string name="debts_save_btn">+ Илова кардани қарз</string>
+    <string name="debts_partial_pay_btn">Пардохт</string>
+    <string name="debts_full_pay_btn">Пурра дода шуд</string>
+    <string name="debts_partial_dialog_title">Кам кардани қарз</string>
+    <string name="debts_partial_dialog_desc">Қарзи ҳозираи %1$s: %2$s сомонӣ</string>
+    <string name="debts_partial_field">Маблағи пардохт (сомонӣ)</string>
+    <string name="debts_full_dialog_title">Пӯшидани қарз?</string>
+    <string name="debts_full_dialog_desc">Қарзи %1$s (%2$s сомонӣ) пурра дода шуд ва аз рӯйхат нест карда шавад?</string>
+    <string name="debts_added_msg">Қарздор дар рӯйхат сабт шуд!</string>
+    <string name="debts_partial_msg">%1$s сомонӣ кам карда шуд. Боқимонда: %2$s сомонӣ.</string>
+    <string name="debts_closed_msg">Қарзи %1$s пурра пӯшида шуд!</string>
+    <string name="debts_err_input">Номи қарздор ва маблағи дурустро ворид кунед!</string>
+    <string name="debts_err_pay">Маблағи пардохтро дуруст нависед!</string>
+    <string name="debts_empty_title">Рӯйхати қарздорҳо холӣ аст</string>
+    <string name="debts_empty_desc">Тугмаи «Иловаи қарз»-ро пахш кунед, то қарзи навро сабт намоед.</string>
+</resources>

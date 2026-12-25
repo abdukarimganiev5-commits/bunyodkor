@@ -1,0 +1,6 @@
+{
+  "name": "Бунёдкор",
+  "description": "Системаи идоракунии аренда: астаткаи бор, додани бор, қабули бор, ҳисоби моҳона ва қарздорҳо.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
